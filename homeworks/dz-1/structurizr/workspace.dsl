@@ -494,6 +494,728 @@
                 }
             }
         }
+        production = deploymentEnvironment "Production" {
+            active_group = deploymentGroup "ACTIVE"
+            passive_group = deploymentGroup "PASSIVE"
+
+            global_edge = deploymentNode "Глобальная пограничная зона" {
+                description "Глобальная точка управления трафиком перед двумя ЦОД"
+                technology "DNS/GSLB"
+                tags "Deployment: Edge"
+                properties {
+                    "Active DNS/GSLB" "10.10.1.10:53"
+                    "Passive DNS/GSLB" "10.20.1.10:53"
+                }
+
+                dns_gslb = infrastructureNode "DNS/GSLB" {
+                    description "Выбор активного ЦОД и переключение на резервный ЦОД"
+                    technology "Authoritative DNS + GSLB"
+                    tags "Deployment: Edge Component"
+                    properties {
+                        "Active IP:port" "10.10.1.10:53"
+                        "Passive IP:port" "10.20.1.10:53"
+                    }
+                }
+            }
+
+            dc_active = deploymentNode "ЦОД-1 — ACTIVE" {
+                description "Основной ЦОД; обслуживает пользовательский и интеграционный трафик"
+                technology "Data Center"
+                tags "Deployment: Active DC"
+                properties {
+                    "Address space" "10.10.0.0/16"
+                    "Role" "ACTIVE"
+                }
+
+                edge_active = deploymentNode "Пограничная зона ЦОД-1" {
+                    description "Защита и балансировка входящего трафика активного ЦОД"
+                    technology "Edge Security"
+                    tags "Deployment: Edge"
+                    properties {
+                        "Network" "10.10.10.0/24"
+                    }
+
+                    anti_ddos_active = infrastructureNode "Anti-DDoS L3/L4" {
+                        description "Фильтрация volumetric и protocol атак на L3/L4"
+                        technology "Anti-DDoS L3/L4"
+                        tags "Deployment: Edge Component"
+                        properties {
+                            "IP:port" "10.10.10.10:443"
+                        }
+                    }
+
+                    waf_active = infrastructureNode "WAF L7" {
+                        description "Фильтрация HTTP(S) запросов на уровне L7"
+                        technology "Web Application Firewall"
+                        tags "Deployment: Edge Component"
+                        properties {
+                            "IP:port" "10.10.10.20:443"
+                        }
+                    }
+
+                    lb_active = infrastructureNode "Load Balancer" {
+                        description "Балансировка трафика и TLS-терминация"
+                        technology "L7 Load Balancer, TLS termination"
+                        tags "Deployment: Edge Component"
+                        properties {
+                            "IP:port" "10.10.10.30:443"
+                            "TLS" "termination"
+                        }
+                    }
+                }
+
+                k8s_active = deploymentNode "Kubernetes — ACTIVE" {
+                    description "Основной Kubernetes-кластер микросервисов"
+                    technology "Kubernetes"
+                    tags "Deployment: Kubernetes"
+                    properties {
+                        "Network" "10.10.20.0/24"
+                        "Role" "ACTIVE"
+                    }
+
+                    wl_active_gateway = deploymentNode "api-gateway workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "4"
+                        properties {
+                            "IP:port" "10.10.20.10:8443"
+                            "Replicas" "4"
+                        }
+                        ci_active_gateway = containerInstance cont_apiGateway active_group
+                    }
+
+                    wl_active_restaurant = deploymentNode "restaurant-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "2"
+                        properties {
+                            "IP:port" "10.10.20.11:8080"
+                            "Replicas" "2"
+                        }
+                        ci_active_restaurant = containerInstance cont_restaurantApi active_group
+                    }
+
+                    wl_active_menu = deploymentNode "menu-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "3"
+                        properties {
+                            "IP:port" "10.10.20.12:8080"
+                            "Replicas" "3"
+                        }
+                        ci_active_menu = containerInstance cont_menuApi active_group
+                    }
+
+                    wl_active_loyalty = deploymentNode "loyalty-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "2"
+                        properties {
+                            "IP:port" "10.10.20.13:8080"
+                            "Replicas" "2"
+                        }
+                        ci_active_loyalty = containerInstance cont_loyaltyApi active_group
+                    }
+
+                    wl_active_orders = deploymentNode "orders-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "4"
+                        properties {
+                            "IP:port" "10.10.20.14:8080"
+                            "Replicas" "4"
+                        }
+                        ci_active_orders = containerInstance cont_ordersApi active_group
+                    }
+
+                    wl_active_payments = deploymentNode "payment-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "3"
+                        properties {
+                            "IP:port" "10.10.20.15:8080"
+                            "Replicas" "3"
+                        }
+                        ci_active_payments = containerInstance cont_paymentsApi active_group
+                    }
+
+                    wl_active_delivery = deploymentNode "delivery-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "3"
+                        properties {
+                            "IP:port" "10.10.20.16:8080"
+                            "Replicas" "3"
+                        }
+                        ci_active_delivery = containerInstance cont_deliveryApi active_group
+                    }
+
+                    wl_active_auth = deploymentNode "auth-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "3"
+                        properties {
+                            "IP:port" "10.10.20.17:8080"
+                            "Replicas" "3"
+                        }
+                        ci_active_auth = containerInstance cont_authApi active_group
+                    }
+
+                    wl_active_notification = deploymentNode "notification-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "2"
+                        properties {
+                            "IP:port" "10.10.20.18:8080"
+                            "Replicas" "2"
+                        }
+                        ci_active_notification = containerInstance cont_notificationApi active_group
+                    }
+                }
+
+                db_layer_active = deploymentNode "Базы данных — PRIMARY" {
+                    description "Отдельные виртуальные машины БД в активном ЦОД"
+                    technology "Virtual Machines"
+                    tags "Deployment: Database VM"
+                    properties {
+                        "Network" "10.10.30.0/24"
+                    }
+
+                    vm_active_restaurant_db = deploymentNode "VM restaurant-db PRIMARY" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.10.30.11:5432"
+                            "Role" "PRIMARY"
+                        }
+                        ci_active_restaurant_db = containerInstance db_restaurantDb active_group
+                    }
+
+                    vm_active_menu_db = deploymentNode "VM menu-db PRIMARY" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.10.30.12:5432"
+                            "Role" "PRIMARY"
+                        }
+                        ci_active_menu_db = containerInstance db_menuDb active_group
+                    }
+
+                    vm_active_loyalty_db = deploymentNode "VM loyalty-db PRIMARY" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.10.30.13:5432"
+                            "Role" "PRIMARY"
+                        }
+                        ci_active_loyalty_db = containerInstance db_loyaltyDb active_group
+                    }
+
+                    vm_active_orders_db = deploymentNode "VM orders-db PRIMARY" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.10.30.14:5432"
+                            "Role" "PRIMARY"
+                        }
+                        ci_active_orders_db = containerInstance db_ordersDb active_group
+                    }
+
+                    vm_active_payments_db = deploymentNode "VM payment-db PRIMARY" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.10.30.15:5432"
+                            "Role" "PRIMARY"
+                        }
+                        ci_active_payments_db = containerInstance db_paymentsDb active_group
+                    }
+
+                    vm_active_delivery_db = deploymentNode "VM delivery-db PRIMARY" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.10.30.16:5432"
+                            "Role" "PRIMARY"
+                        }
+                        ci_active_delivery_db = containerInstance db_deliveryDb active_group
+                    }
+
+                    vm_active_auth_db = deploymentNode "VM auth-db PRIMARY" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.10.30.17:5432"
+                            "Role" "PRIMARY"
+                        }
+                        ci_active_auth_db = containerInstance db_authDb active_group
+                    }
+
+                    vm_active_notification_db = deploymentNode "VM notification-db PRIMARY" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.10.30.18:5432"
+                            "Role" "PRIMARY"
+                        }
+                        ci_active_notification_db = containerInstance db_notificationDb active_group
+                    }
+
+                    vm_active_delivery_redis = deploymentNode "VM delivery-Redis PRIMARY" {
+                        technology "VM, Redis"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.10.30.19:6379"
+                            "Role" "PRIMARY"
+                        }
+                        ci_active_delivery_redis = containerInstance db_deliveryRedis active_group
+                    }
+                }
+
+                kafka_active = deploymentNode "Kafka Cluster — ACTIVE" {
+                    description "Основной Kafka-кластер"
+                    technology "Apache Kafka"
+                    tags "Deployment: Kafka Cluster"
+                    properties {
+                        "Bootstrap IP:port" "10.10.40.10:9092"
+                        "Broker 1" "10.10.40.11:9092"
+                        "Broker 2" "10.10.40.12:9092"
+                        "Broker 3" "10.10.40.13:9092"
+                    }
+
+                    kafka_brokers_active = deploymentNode "Kafka brokers" {
+                        description "Три брокера Kafka в ЦОД-1"
+                        technology "Apache Kafka Broker"
+                        tags "Deployment: Kafka Broker"
+                        instances "3"
+                        properties {
+                            "IP:port" "10.10.40.11:9092, 10.10.40.12:9092, 10.10.40.13:9092"
+                            "Instances" "3"
+                        }
+                        ci_active_kafka = containerInstance cont_broker active_group {
+                            tags "Deployment: Kafka Instance"
+                        }
+                    }
+                }
+            }
+
+            dc_passive = deploymentNode "ЦОД-2 — PASSIVE" {
+                description "Резервный ЦОД; warm standby"
+                technology "Data Center"
+                tags "Deployment: Passive DC"
+                properties {
+                    "Address space" "10.20.0.0/16"
+                    "Role" "PASSIVE / warm standby"
+                }
+
+                edge_passive = deploymentNode "Пограничная зона ЦОД-2" {
+                    description "Резервная цепочка входящего трафика"
+                    technology "Edge Security"
+                    tags "Deployment: Edge"
+                    properties {
+                        "Network" "10.20.10.0/24"
+                    }
+
+                    anti_ddos_passive = infrastructureNode "Anti-DDoS L3/L4" {
+                        description "Резервная L3/L4 защита"
+                        technology "Anti-DDoS L3/L4"
+                        tags "Deployment: Edge Component"
+                        properties {
+                            "IP:port" "10.20.10.10:443"
+                        }
+                    }
+
+                    waf_passive = infrastructureNode "WAF L7" {
+                        description "Резервный WAF L7"
+                        technology "Web Application Firewall"
+                        tags "Deployment: Edge Component"
+                        properties {
+                            "IP:port" "10.20.10.20:443"
+                        }
+                    }
+
+                    lb_passive = infrastructureNode "Load Balancer" {
+                        description "Резервный балансировщик; TLS-терминация"
+                        technology "L7 Load Balancer, TLS termination"
+                        tags "Deployment: Edge Component"
+                        properties {
+                            "IP:port" "10.20.10.30:443"
+                            "TLS" "termination"
+                        }
+                    }
+                }
+
+                k8s_passive = deploymentNode "Kubernetes — PASSIVE" {
+                    description "Резервный Kubernetes-кластер; warm standby"
+                    technology "Kubernetes"
+                    tags "Deployment: Kubernetes"
+                    properties {
+                        "Network" "10.20.20.0/24"
+                        "Role" "PASSIVE / warm standby"
+                    }
+
+                    wl_passive_gateway = deploymentNode "api-gateway workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "1"
+                        properties {
+                            "IP:port" "10.20.20.10:8443"
+                            "Replicas" "1"
+                        }
+                        ci_passive_gateway = containerInstance cont_apiGateway passive_group
+                    }
+
+                    wl_passive_restaurant = deploymentNode "restaurant-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "1"
+                        properties {
+                            "IP:port" "10.20.20.11:8080"
+                            "Replicas" "1"
+                        }
+                        ci_passive_restaurant = containerInstance cont_restaurantApi passive_group
+                    }
+
+                    wl_passive_menu = deploymentNode "menu-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "1"
+                        properties {
+                            "IP:port" "10.20.20.12:8080"
+                            "Replicas" "1"
+                        }
+                        ci_passive_menu = containerInstance cont_menuApi passive_group
+                    }
+
+                    wl_passive_loyalty = deploymentNode "loyalty-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "1"
+                        properties {
+                            "IP:port" "10.20.20.13:8080"
+                            "Replicas" "1"
+                        }
+                        ci_passive_loyalty = containerInstance cont_loyaltyApi passive_group
+                    }
+
+                    wl_passive_orders = deploymentNode "orders-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "1"
+                        properties {
+                            "IP:port" "10.20.20.14:8080"
+                            "Replicas" "1"
+                        }
+                        ci_passive_orders = containerInstance cont_ordersApi passive_group
+                    }
+
+                    wl_passive_payments = deploymentNode "payment-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "1"
+                        properties {
+                            "IP:port" "10.20.20.15:8080"
+                            "Replicas" "1"
+                        }
+                        ci_passive_payments = containerInstance cont_paymentsApi passive_group
+                    }
+
+                    wl_passive_delivery = deploymentNode "delivery-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "1"
+                        properties {
+                            "IP:port" "10.20.20.16:8080"
+                            "Replicas" "1"
+                        }
+                        ci_passive_delivery = containerInstance cont_deliveryApi passive_group
+                    }
+
+                    wl_passive_auth = deploymentNode "auth-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "1"
+                        properties {
+                            "IP:port" "10.20.20.17:8080"
+                            "Replicas" "1"
+                        }
+                        ci_passive_auth = containerInstance cont_authApi passive_group
+                    }
+
+                    wl_passive_notification = deploymentNode "notification-service workload" {
+                        technology "Kubernetes Deployment + Service"
+                        tags "Deployment: Workload"
+                        instances "1"
+                        properties {
+                            "IP:port" "10.20.20.18:8080"
+                            "Replicas" "1"
+                        }
+                        ci_passive_notification = containerInstance cont_notificationApi passive_group
+                    }
+                }
+
+                db_layer_passive = deploymentNode "Базы данных — REPLICA" {
+                    description "Отдельные виртуальные машины реплик БД в резервном ЦОД"
+                    technology "Virtual Machines"
+                    tags "Deployment: Database VM"
+                    properties {
+                        "Network" "10.20.30.0/24"
+                    }
+
+                    vm_passive_restaurant_db = deploymentNode "VM restaurant-db REPLICA" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.20.30.11:5432"
+                            "Role" "REPLICA"
+                        }
+                        ci_passive_restaurant_db = containerInstance db_restaurantDb passive_group
+                    }
+
+                    vm_passive_menu_db = deploymentNode "VM menu-db REPLICA" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.20.30.12:5432"
+                            "Role" "REPLICA"
+                        }
+                        ci_passive_menu_db = containerInstance db_menuDb passive_group
+                    }
+
+                    vm_passive_loyalty_db = deploymentNode "VM loyalty-db REPLICA" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.20.30.13:5432"
+                            "Role" "REPLICA"
+                        }
+                        ci_passive_loyalty_db = containerInstance db_loyaltyDb passive_group
+                    }
+
+                    vm_passive_orders_db = deploymentNode "VM orders-db REPLICA" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.20.30.14:5432"
+                            "Role" "REPLICA"
+                        }
+                        ci_passive_orders_db = containerInstance db_ordersDb passive_group
+                    }
+
+                    vm_passive_payments_db = deploymentNode "VM payment-db REPLICA" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.20.30.15:5432"
+                            "Role" "REPLICA"
+                        }
+                        ci_passive_payments_db = containerInstance db_paymentsDb passive_group
+                    }
+
+                    vm_passive_delivery_db = deploymentNode "VM delivery-db REPLICA" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.20.30.16:5432"
+                            "Role" "REPLICA"
+                        }
+                        ci_passive_delivery_db = containerInstance db_deliveryDb passive_group
+                    }
+
+                    vm_passive_auth_db = deploymentNode "VM auth-db REPLICA" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.20.30.17:5432"
+                            "Role" "REPLICA"
+                        }
+                        ci_passive_auth_db = containerInstance db_authDb passive_group
+                    }
+
+                    vm_passive_notification_db = deploymentNode "VM notification-db REPLICA" {
+                        technology "VM, PostgreSQL"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.20.30.18:5432"
+                            "Role" "REPLICA"
+                        }
+                        ci_passive_notification_db = containerInstance db_notificationDb passive_group
+                    }
+
+                    vm_passive_delivery_redis = deploymentNode "VM delivery-Redis REPLICA" {
+                        technology "VM, Redis"
+                        tags "Deployment: Database VM"
+                        properties {
+                            "IP:port" "10.20.30.19:6379"
+                            "Role" "REPLICA"
+                        }
+                        ci_passive_delivery_redis = containerInstance db_deliveryRedis passive_group
+                    }
+                }
+
+                kafka_passive = deploymentNode "Kafka Cluster — PASSIVE" {
+                    description "Резервный Kafka-кластер"
+                    technology "Apache Kafka"
+                    tags "Deployment: Kafka Cluster"
+                    properties {
+                        "Bootstrap IP:port" "10.20.40.10:9092"
+                        "Broker 1" "10.20.40.11:9092"
+                        "Broker 2" "10.20.40.12:9092"
+                        "Broker 3" "10.20.40.13:9092"
+                    }
+
+                    kafka_brokers_passive = deploymentNode "Kafka brokers" {
+                        description "Три брокера Kafka в ЦОД-2"
+                        technology "Apache Kafka Broker"
+                        tags "Deployment: Kafka Broker"
+                        instances "3"
+                        properties {
+                            "IP:port" "10.20.40.11:9092, 10.20.40.12:9092, 10.20.40.13:9092"
+                            "Instances" "3"
+                        }
+                        ci_passive_kafka = containerInstance cont_broker passive_group {
+                            tags "Deployment: Kafka Instance"
+                        }
+                    }
+                }
+            }
+
+            mirrormaker2 = deploymentNode "MirrorMaker 2" {
+                description "МежЦОДовая репликация Kafka-топиков из active в passive"
+                technology "Kafka Connect / MirrorMaker 2"
+                tags "Deployment: MirrorMaker"
+                instances "1"
+                properties {
+                    "IP:port" "10.10.40.50:8083"
+                    "Source Kafka" "10.10.40.10:9092"
+                    "Target Kafka" "10.20.40.10:9092"
+                }
+            }
+
+            external_systems = deploymentNode "Внешние системы" {
+                description "Внешние интеграционные системы; runtime-интеграции выполняются из active-ЦОД"
+                technology "External Systems"
+                tags "Deployment: External"
+
+                ext_payment_gateway = softwareSystemInstance sys_paymentGateway active_group {
+                    tags "Deployment: External System"
+                    properties {
+                        "IP:port" "198.51.100.10:443"
+                    }
+                }
+
+                ext_fcm = softwareSystemInstance sys_FCM active_group {
+                    tags "Deployment: External System"
+                    properties {
+                        "IP:port" "198.51.100.20:443"
+                    }
+                }
+
+                ext_apple = softwareSystemInstance sys_apple active_group {
+                    tags "Deployment: External System"
+                    properties {
+                        "IP:port" "198.51.100.30:443"
+                    }
+                }
+
+                ext_huawei = softwareSystemInstance sys_huawei active_group {
+                    tags "Deployment: External System"
+                    properties {
+                        "IP:port" "198.51.100.40:443"
+                    }
+                }
+
+                ext_pos = softwareSystemInstance sys_posSystem active_group {
+                    tags "Deployment: External System"
+                    properties {
+                        "IP:port" "192.0.2.10:443"
+                    }
+                }
+
+                ext_maps = softwareSystemInstance sys_maps active_group {
+                    tags "Deployment: External System"
+                    properties {
+                        "IP:port" "198.51.100.50:443"
+                        "Integration" "client-side; no server-side DC flow"
+                    }
+                }
+
+                ext_delivery = softwareSystemInstance sys_deliverySystem active_group {
+                    tags "Deployment: External System"
+                    properties {
+                        "IP:port" "192.0.2.20:443"
+                    }
+                }
+
+                ext_production = softwareSystemInstance sys_orderProductionSystem active_group {
+                    tags "Deployment: External System"
+                    properties {
+                        "IP:port" "192.0.2.30:9092"
+                    }
+                }
+            }
+
+            rel_depl_43 = dns_gslb -> anti_ddos_active "Основной маршрут в ЦОД-1" "HTTPS / 10.10.10.10:443" {
+                tags "Deployment: Traffic"
+            }
+            rel_depl_44 = dns_gslb -> anti_ddos_passive "Failover-маршрут в ЦОД-2" "HTTPS / 10.20.10.10:443" {
+                tags "Deployment: Failover"
+            }
+            rel_depl_45 = anti_ddos_active -> waf_active "Передает очищенный трафик" "HTTPS / 10.10.10.20:443" {
+                tags "Deployment: Traffic"
+            }
+            rel_depl_46 = waf_active -> lb_active "Передает разрешенный L7-трафик" "HTTPS / 10.10.10.30:443" {
+                tags "Deployment: Traffic"
+            }
+            rel_depl_47 = lb_active -> ci_active_gateway "TLS-терминация и балансировка на api-gateway" "HTTPS / 10.10.20.10:8443" {
+                tags "Deployment: Traffic"
+            }
+            rel_depl_48 = anti_ddos_passive -> waf_passive "Передает очищенный трафик при failover" "HTTPS / 10.20.10.20:443" {
+                tags "Deployment: Failover"
+            }
+            rel_depl_49 = waf_passive -> lb_passive "Передает разрешенный L7-трафик при failover" "HTTPS / 10.20.10.30:443" {
+                tags "Deployment: Failover"
+            }
+            rel_depl_50 = lb_passive -> ci_passive_gateway "TLS-терминация и балансировка на standby api-gateway" "HTTPS / 10.20.20.10:8443" {
+                tags "Deployment: Failover"
+            }
+
+            rel_depl_51 = vm_active_restaurant_db -> vm_passive_restaurant_db "Потоковая репликация restaurant-db" "PostgreSQL streaming replication / 10.10.30.11:5432 -> 10.20.30.11:5432" {
+                tags "Deployment: Replication"
+            }
+            rel_depl_52 = vm_active_menu_db -> vm_passive_menu_db "Потоковая репликация menu-db" "PostgreSQL streaming replication / 10.10.30.12:5432 -> 10.20.30.12:5432" {
+                tags "Deployment: Replication"
+            }
+            rel_depl_53 = vm_active_loyalty_db -> vm_passive_loyalty_db "Потоковая репликация loyalty-db" "PostgreSQL streaming replication / 10.10.30.13:5432 -> 10.20.30.13:5432" {
+                tags "Deployment: Replication"
+            }
+            rel_depl_54 = vm_active_orders_db -> vm_passive_orders_db "Потоковая репликация orders-db" "PostgreSQL streaming replication / 10.10.30.14:5432 -> 10.20.30.14:5432" {
+                tags "Deployment: Replication"
+            }
+            rel_depl_55 = vm_active_payments_db -> vm_passive_payments_db "Потоковая репликация payment-db" "PostgreSQL streaming replication / 10.10.30.15:5432 -> 10.20.30.15:5432" {
+                tags "Deployment: Replication"
+            }
+            rel_depl_56 = vm_active_delivery_db -> vm_passive_delivery_db "Потоковая репликация delivery-db" "PostgreSQL streaming replication / 10.10.30.16:5432 -> 10.20.30.16:5432" {
+                tags "Deployment: Replication"
+            }
+            rel_depl_57 = vm_active_auth_db -> vm_passive_auth_db "Потоковая репликация auth-db" "PostgreSQL streaming replication / 10.10.30.17:5432 -> 10.20.30.17:5432" {
+                tags "Deployment: Replication"
+            }
+            rel_depl_58 = vm_active_notification_db -> vm_passive_notification_db "Потоковая репликация notification-db" "PostgreSQL streaming replication / 10.10.30.18:5432 -> 10.20.30.18:5432" {
+                tags "Deployment: Replication"
+            }
+            rel_depl_59 = vm_active_delivery_redis -> vm_passive_delivery_redis "Асинхронная репликация delivery-Redis" "Redis asynchronous replication / 10.10.30.19:6379 -> 10.20.30.19:6379" {
+                tags "Deployment: Replication"
+            }
+
+            rel_depl_60 = kafka_active -> mirrormaker2 "Репликация Kafka-топиков из active" "Kafka / 10.10.40.10:9092 -> MirrorMaker 2 10.10.40.50:8083" {
+                tags "Deployment: Replication"
+            }
+            rel_depl_61 = mirrormaker2 -> kafka_passive "Запись реплицированных Kafka-топиков в passive" "Kafka / MirrorMaker 2 10.10.40.50:8083 -> 10.20.40.10:9092" {
+                tags "Deployment: Replication"
+            }
+        }
+
     }
 
     views {
@@ -514,6 +1236,29 @@
             exclude rel_depl_33 rel_depl_34 rel_depl_35 rel_depl_36
             exclude rel_depl_37 rel_depl_38 rel_depl_39 rel_depl_40
             exclude rel_depl_41 rel_depl_42
+        }
+        deployment * production "ProductionDeployment" {
+            title "Production Deployment — Active/Passive"
+            description "Два ЦОД active-passive: Kubernetes, отдельные VM БД, Kafka и пограничная зона"
+            include *
+            include "element.type==SoftwareSystemInstance"
+            exclude rel_con_1 rel_con_2 rel_con_3 rel_con_4
+            exclude rel_con_5 rel_con_6 rel_con_7 rel_con_8
+            exclude rel_con_9 rel_con_10 rel_con_11 rel_con_12
+            exclude rel_con_13 rel_con_14 rel_con_15 rel_con_16
+            exclude rel_con_17 rel_con_18 rel_con_19 rel_con_20
+            exclude rel_con_21 rel_con_22 rel_con_23 rel_con_24
+            exclude rel_con_25 rel_con_26 rel_con_27 rel_con_28
+            exclude rel_con_29 rel_con_30 rel_con_31 rel_con_32
+            exclude rel_con_33 rel_con_34 rel_con_35 rel_con_36
+            exclude rel_con_37 rel_con_38 rel_con_39 rel_con_40
+            exclude rel_con_41 rel_con_42 rel_con_43 rel_con_44
+            exclude rel_con_45 rel_con_46 rel_con_47 rel_con_48
+            exclude rel_con_49 rel_con_50 rel_con_51 rel_con_52
+            exclude rel_con_53 rel_con_54 rel_con_55 rel_con_56
+            exclude rel_con_57 rel_con_58 rel_con_59 rel_con_60
+            exclude rel_con_61 rel_con_62 rel_con_63 rel_con_64
+            exclude rel_con_65 rel_con_66 rel_con_67
         }
         styles {
 
@@ -686,6 +1431,13 @@
                 color #000000
                 shape Box
             }
+            element "Deployment: Kafka Instance" {
+                background #ffe0b2
+                color #000000
+                shape Box
+                width 300
+                height 180
+            }
             element "Deployment: MirrorMaker" {
                 background #ce93d8
                 color #000000
@@ -722,7 +1474,7 @@
                 thickness 3
             }
             relationship "Deployment: Replication" {
-                color #7b1fa2
+                color #38bdf8
                 style Dashed
                 routing Direct
                 thickness 3
