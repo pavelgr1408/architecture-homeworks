@@ -65,9 +65,9 @@
                 rel_con_3 = this -> sys_maps "Mapkit карт" "HTTP" {
                     tags "Relation: Asynchronous"
                 }
-                rel_depl_01 = sys_apple -> this "Взаимодействует" {
-                    tags "Relation: Asynchronous"
-                }
+                //rel_depl_01 = sys_apple -> this "Взаимодействует" {
+                //    tags "Relation: Asynchronous"
+                //}
                 rel_depl_02 = this -> sys_maps "Взаимодействует" "HTTP" {
                     tags "Relation: Asynchronous"
                 }
@@ -88,12 +88,12 @@
                 rel_con_7 = this -> sys_maps "Mapkit карт" "HTTP" {
                     tags "Relation: Asynchronous"
                 }
-                rel_depl_03 = sys_FCM -> this "Взаимодействует" {
-                    tags "Relation: Asynchronous"
-                }
-                rel_depl_04 = sys_huawei -> this "Взаимодействует" {
-                    tags "Relation: Asynchronous"
-                }
+                //rel_depl_03 = sys_FCM -> this "Взаимодействует" {
+                //    tags "Relation: Asynchronous"
+                //}
+                //rel_depl_04 = sys_huawei -> this "Взаимодействует" {
+                //    tags "Relation: Asynchronous"
+                //}
                 rel_depl_05 = this -> sys_maps "Взаимодействует" "HTTP" {
                     tags "Relation: Asynchronous"
                 }
@@ -497,6 +497,57 @@
         production = deploymentEnvironment "Production" {
             active_group = deploymentGroup "ACTIVE"
             passive_group = deploymentGroup "PASSIVE"
+            client_group = deploymentGroup "CLIENT"
+
+            client_zone = deploymentNode "Клиентская зона" {
+                description "Runtime клиентских приложений вне ЦОД; мобильные приложения выполняются на устройствах, web-приложения — в браузерах"
+                technology "Client Devices / Web Browsers"
+                tags "Deployment: Client Zone"
+                properties {
+                    "Addressing" "Dynamic client IP"
+                    "API entry" "DNS/GSLB 10.10.1.10:53 / 10.20.1.10:53"
+                }
+
+                client_ios = deploymentNode "iOS device" {
+                    description "Устройство пользователя с установленным mobile-app-apple"
+                    technology "iOS"
+                    tags "Deployment: Client Device"
+                    properties {
+                        "Addressing" "Dynamic client IP"
+                    }
+                    ci_client_apple = containerInstance cont_mobileAppleApp client_group
+                }
+
+                client_android = deploymentNode "Android device" {
+                    description "Устройство пользователя с установленным mobile-app-Android"
+                    technology "Android"
+                    tags "Deployment: Client Device"
+                    properties {
+                        "Addressing" "Dynamic client IP"
+                    }
+                    ci_client_android = containerInstance cont_mobileAndroidApp client_group
+                }
+
+                client_web = deploymentNode "Browser — клиент" {
+                    description "Browser runtime клиентского web-приложения"
+                    technology "Web Browser"
+                    tags "Deployment: Client Device"
+                    properties {
+                        "Addressing" "Dynamic client IP"
+                    }
+                    ci_client_web = containerInstance cont_webApp client_group
+                }
+
+                client_web_staff = deploymentNode "Browser — персонал" {
+                    description "Browser runtime web-приложения персонала"
+                    technology "Web Browser"
+                    tags "Deployment: Client Device"
+                    properties {
+                        "Addressing" "Dynamic client IP"
+                    }
+                    ci_client_web_staff = containerInstance cont_webAppStaff client_group
+                }
+            }
 
             global_edge = deploymentNode "Глобальная пограничная зона" {
                 description "Глобальная точка управления трафиком перед двумя ЦОД"
@@ -1093,7 +1144,7 @@
             }
 
             external_systems = deploymentNode "Внешние системы" {
-                description "Внешние интеграционные системы; runtime-интеграции выполняются из active-ЦОД"
+                description "Внешние системы; штатные серверные интеграции выполняются из active-ЦОД, после failover — из passive-ЦОД; карты используются client-side"
                 technology "External Systems"
                 tags "Deployment: External"
 
@@ -1104,21 +1155,21 @@
                     }
                 }
 
-                ext_fcm = softwareSystemInstance sys_FCM active_group {
+                ext_fcm = softwareSystemInstance sys_FCM active_group,client_group {
                     tags "Deployment: External System"
                     properties {
                         "IP:port" "198.51.100.20:443"
                     }
                 }
 
-                ext_apple = softwareSystemInstance sys_apple active_group {
+                ext_apple = softwareSystemInstance sys_apple active_group,client_group {
                     tags "Deployment: External System"
                     properties {
                         "IP:port" "198.51.100.30:443"
                     }
                 }
 
-                ext_huawei = softwareSystemInstance sys_huawei active_group {
+                ext_huawei = softwareSystemInstance sys_huawei active_group,client_group {
                     tags "Deployment: External System"
                     properties {
                         "IP:port" "198.51.100.40:443"
@@ -1132,7 +1183,7 @@
                     }
                 }
 
-                ext_maps = softwareSystemInstance sys_maps active_group {
+                ext_maps = softwareSystemInstance sys_maps client_group {
                     tags "Deployment: External System"
                     properties {
                         "IP:port" "198.51.100.50:443"
@@ -1214,6 +1265,26 @@
             rel_depl_61 = mirrormaker2 -> kafka_passive "Запись реплицированных Kafka-топиков в passive" "Kafka / MirrorMaker 2 10.10.40.50:8083 -> 10.20.40.10:9092" {
                 tags "Deployment: Replication"
             }
+
+            rel_depl_62 = ci_client_apple -> dns_gslb "Разрешает активный endpoint и инициирует API-трафик" "DNS 10.10.1.10:53 / 10.20.1.10:53; HTTPS 10.10.10.10:443 / 10.20.10.10:443" {
+                tags "Deployment: Traffic"
+            }
+            rel_depl_63 = ci_client_android -> dns_gslb "Разрешает активный endpoint и инициирует API-трафик" "DNS 10.10.1.10:53 / 10.20.1.10:53; HTTPS 10.10.10.10:443 / 10.20.10.10:443" {
+                tags "Deployment: Traffic"
+            }
+            rel_depl_64 = ci_client_web -> dns_gslb "Разрешает активный endpoint и инициирует API-трафик" "DNS 10.10.1.10:53 / 10.20.1.10:53; HTTPS 10.10.10.10:443 / 10.20.10.10:443" {
+                tags "Deployment: Traffic"
+            }
+            rel_depl_65 = ci_client_web_staff -> dns_gslb "Разрешает активный endpoint и инициирует API-трафик" "DNS 10.10.1.10:53 / 10.20.1.10:53; HTTPS 10.10.10.10:443 / 10.20.10.10:443" {
+                tags "Deployment: Traffic"
+            }
+
+            rel_depl_66 = dc_passive -> external_systems "Исходящие интеграции после переключения ЦОД-2 в ACTIVE" "HTTPS -> 198.51.100.10:443, 198.51.100.20:443, 198.51.100.30:443, 198.51.100.40:443, 192.0.2.10:443, 192.0.2.20:443; Kafka -> 192.0.2.30:9092" {
+                tags "Deployment: Failover"
+            }
+            rel_depl_67 = external_systems -> dc_passive "Callbacks/webhooks после переключения ЦОД-2 в ACTIVE" "HTTPS/Webhook -> payment-service 10.20.20.15:8080, delivery-service 10.20.20.16:8080; Kafka -> 10.20.40.10:9092" {
+                tags "Deployment: Failover"
+            }
         }
 
     }
@@ -1225,21 +1296,22 @@
         }
         container sys_orderSystem {
             include *
-            exclude rel_depl_01 rel_depl_02 rel_depl_03 rel_depl_04
+            exclude rel_depl_02
             exclude rel_depl_05 rel_depl_06 rel_depl_07 rel_depl_08
             exclude rel_depl_09 rel_depl_10 rel_depl_11 rel_depl_12
             exclude rel_depl_13 rel_depl_14 rel_depl_15 rel_depl_16
             exclude rel_depl_17 rel_depl_18 rel_depl_19 rel_depl_20
-            exclude rel_depl_21 rel_depl_22 rel_depl_23 rel_depl_24
+            exclude rel_depl_21
             exclude rel_depl_25 rel_depl_26 rel_depl_27 rel_depl_28
             exclude rel_depl_29 rel_depl_30 rel_depl_31 rel_depl_32
             exclude rel_depl_33 rel_depl_34 rel_depl_35 rel_depl_36
             exclude rel_depl_37 rel_depl_38 rel_depl_39 rel_depl_40
             exclude rel_depl_41 rel_depl_42
+            //exclude rel_depl_01 rel_depl_03 rel_depl_22 rel_depl_23 rel_depl_24 rel_depl_04
         }
         deployment * production "ProductionDeployment" {
             title "Production Deployment — Active/Passive"
-            description "Два ЦОД active-passive: Kubernetes, отдельные VM БД, Kafka и пограничная зона"
+            description "Два ЦОД active-passive: клиентские runtime, Kubernetes, отдельные VM БД, Kafka, пограничная зона и failover внешних интеграций"
             include *
             include "element.type==SoftwareSystemInstance"
             exclude rel_con_1 rel_con_2 rel_con_3 rel_con_4
@@ -1392,6 +1464,16 @@
                 style Dashed
                 routing Direct
 
+            }
+            element "Deployment: Client Zone" {
+                background #37474f
+                color #ffffff
+                border dashed
+            }
+            element "Deployment: Client Device" {
+                background #cfd8dc
+                color #000000
+                shape Box
             }
             element "Deployment: Active DC" {
                 background #2e7d32
