@@ -1,0 +1,77 @@
+Context: kind-homework04
+NAME                       STATUS   ROLES           AGE    VERSION
+homework04-control-plane   Ready    control-plane   5m5s   v1.37.0
+Release "homework04-db" does not exist. Installing it now.
+NAME: homework04-db
+LAST DEPLOYED: Tue Dec 22 14:39:59 2026
+NAMESPACE: homework04
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+job.batch/users-migrate created
+job.batch/users-migrate condition met
+2026/12/22 11:40:23 migration completed
+deployment.apps/users created
+service/users created
+ingress.networking.k8s.io/users created
+Waiting for deployment "users" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "users" rollout to finish: 1 of 2 updated replicas are available...
+deployment "users" successfully rolled out
+NAME                    READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/users   2/2     2            2           2s
+
+NAME                             READY   AGE
+statefulset.apps/homework04-db   1/1     29s
+
+NAME                        READY   STATUS      RESTARTS   AGE
+pod/homework04-db-0         1/1     Running     0          29s
+pod/users-b45ccf666-47mvl   1/1     Running     0          2s
+pod/users-b45ccf666-gzjzt   1/1     Running     0          2s
+pod/users-migrate-z6pbd     0/1     Completed   0          6s
+
+NAME                    TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/homework04-db   ClusterIP   10.96.22.132    <none>        5432/TCP   29s
+service/users           ClusterIP   10.96.185.139   <none>        80/TCP     2s
+
+NAME                              CLASS   HOSTS           ADDRESS   PORTS   AGE
+ingress.networking.k8s.io/users   nginx   arch.homework             80      2s
+
+NAME                      STATUS     COMPLETIONS   DURATION   AGE
+job.batch/users-migrate   Complete   1/1           4s         6s
+
+NAME                                         STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-homework04-db-0   Bound    pvc-c7c9d808-9e40-415f-ab41-ee2c591d37d9   1Gi        RWO            standard       <unset>                 29s
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      42s
+configmap/users-config       4      42s
+NAME       TYPE
+users-db   Opaque
+NAME              	NAMESPACE    	REVISION	UPDATED                             	STATUS  	CHART                    	APP VERSION
+homework04-db     	homework04   	1       	2026-12-22 14:39:59.091695 +0300 MSK	deployed	homework-postgresql-0.1.0	17         
+homework04-ingress	ingress-nginx	1       	2026-12-22 14:38:34.627184 +0300 MSK	deployed	ingress-nginx-4.15.1     	1.15.1     
+
+Final readiness and routing
+NAME                    READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/users   2/2     2            2           69s
+
+NAME                             READY   AGE
+statefulset.apps/homework04-db   1/1     96s
+
+NAME                              CLASS   HOSTS           ADDRESS         PORTS   AGE
+ingress.networking.k8s.io/users   nginx   arch.homework   10.96.100.235   80      69s
+
+NAME                      STATUS     COMPLETIONS   DURATION   AGE
+job.batch/users-migrate   Complete   1/1           4s         73s
+
+NAME                                         STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-homework04-db-0   Bound    pvc-c7c9d808-9e40-415f-ab41-ee2c591d37d9   1Gi        RWO            standard       <unset>                 96s
+NAME          ADDRESSTYPE   PORTS   ENDPOINTS                 AGE
+users-hg7tz   IPv4          8080    10.244.0.11,10.244.0.12   69s
+NAME                                                               READY   STATUS    RESTARTS   AGE
+pod/homework04-ingress-ingress-nginx-controller-6fb8874d97-92qd9   1/1     Running   0          2m45s
+
+NAME                                                            TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE
+service/homework04-ingress-ingress-nginx-controller             NodePort    10.96.100.235   <none>        80:30080/TCP,443:30794/TCP   2m46s
+service/homework04-ingress-ingress-nginx-controller-admission   ClusterIP   10.96.82.226    <none>        443/TCP                      2m46s

@@ -65,17 +65,26 @@ kubectl --kubeconfig "$KUBECONFIG" config current-context
 # Ожидается kind-homework04.
 ```
 
-Установка ingress controller в созданный кластер. Здесь используется Helm-чарт ingress-nginx с фиксированной версией 4.12.1 для учебного воспроизведения.
+Установка ingress controller в созданный кластер. Здесь используется Helm-чарт ingress-nginx с фиксированной версией 4.15.1 для учебного воспроизведения.
 
 ```bash
 helm upgrade --install homework04-ingress ingress-nginx \
-  --repo https://kubernetes.github.io/ingress-nginx --version 4.12.1 \
+  --repo https://kubernetes.github.io/ingress-nginx --version 4.15.1 \
   --kubeconfig "$KUBECONFIG" --namespace ingress-nginx --create-namespace \
   --set controller.service.type=NodePort \
   --set controller.service.nodePorts.http=30080 --wait --timeout 5m
 
 docker build -t homework04-users:local .
 kind load docker-image homework04-users:local --name homework04
+```
+
+Если локальный кэш содержит только ARM64-слои многоархитектурных образов, `kind load` может завершиться ошибкой отсутствующего digest. В проверенном учебном окружении использован импорт платформенного архива прямо в отдельную ноду. Для Linux/amd64 замените платформу на `linux/amd64`.
+
+```bash
+docker image save --platform linux/arm64 -o /tmp/homework04-app-images.tar \
+  homework04-users:local postgres:17-alpine
+docker exec -i homework04-control-plane ctr -n k8s.io images import \
+  --platform linux/arm64 --digests - < /tmp/homework04-app-images.tar
 ```
 
 ### Namespace, ConfigMap и Secret
@@ -124,7 +133,22 @@ newman run postman/users.postman_collection.json \
   --env-var base_url=http://arch.homework:18084
 ```
 
-В коллекции задан базовый URL `http://arch.homework`. В Docker smoke-проверке этот адрес работает без изменения hosts через DNS-алиас учебной сети.
+В коллекции задан базовый URL `http://arch.homework`. В Docker smoke-проверке этот адрес работает без изменения hosts через DNS-алиас учебной сети. Для Kubernetes можно использовать Newman внутри выделенной Docker-сети kind, как при фактической проверке. В этом варианте домен разрешается в IP учебной ноды, а `30080` является NodePort Ingress-контроллера. Изменять системный `/etc/hosts` не требуется.
+
+```bash
+mkdir -p /tmp/homework04-newman
+npm install --prefix /tmp/homework04-newman newman@6.2.3
+node_ip=$(docker inspect -f '{{(index .NetworkSettings.Networks "homework04-kind").IPAddress}}' homework04-control-plane)
+docker create --name homework04-k8s-newman --network homework04-kind \
+  --add-host "arch.homework:$node_ip" node:22-alpine \
+  node /node_modules/newman/bin/newman.js run /users.postman_collection.json \
+  --env-var base_url=http://arch.homework:30080 --reporters cli
+docker cp /tmp/homework04-newman/node_modules homework04-k8s-newman:/node_modules
+docker cp postman/users.postman_collection.json homework04-k8s-newman:/users.postman_collection.json
+docker start -a homework04-k8s-newman
+docker inspect -f '{{.State.ExitCode}}' homework04-k8s-newman
+docker rm homework04-k8s-newman
+```
 
 ### Удаление учебного стенда
 
@@ -140,7 +164,10 @@ docker network rm homework04-kind
 - `go test ./...` и `go vet ./...` — успешная сборка и статический анализ; отдельных unit tests нет.
 - `helm lint charts/postgresql -f charts/postgresql/values.yaml` — успешно (`assets/evidence/helm-lint.txt`). Готовый рендер в `assets/evidence/database-rendered.yaml`. YAML и основные ссылки между ресурсами проверены (`assets/evidence/manifest-check.txt`).
 - В изолированной внутренней Docker-сети выполнены старт нового PostgreSQL, миграция, повторная миграция, запуск Go-сервиса и Nginx. Newman выполнен по точному адресу `http://arch.homework`, 7 запросов, 11 утверждений, 0 ошибок. [Фактический вывод Newman](assets/evidence/newman.txt). Все временные контейнеры, их временные данные и сеть удалены после прогона.
-- Kubernetes-манифесты подготовлены. Живой Kubernetes-прогон требует отдельного учебного кластера; результаты Docker smoke не подтверждают работу контроллеров Kubernetes.
+- Kubernetes-прогон выполнен 22.12.2026 в отдельном kind v0.33.0 / Kubernetes v1.37.0, namespace `homework04`. Контроллер ingress-nginx v1.15.1 установлен Helm-чартом 4.15.1. PostgreSQL установлен локальным Helm-чартом, StatefulSet `1/1 Ready`, PVC `Bound`, ConfigMap и Secret созданы. Job `users-migrate` завершилась `Complete`. Deployment `users` — `2/2 Ready`, 2 адреса в EndpointSlice, Ingress с host `arch.homework`. [Журнал развёртывания Kubernetes](assets/evidence/kubernetes.txt).
+- Newman прошёл через реальный Kubernetes Ingress по `http://arch.homework:30080/users`: 7 запросов, 11 утверждений, 0 ошибок, код завершения 0. [Фактический вывод Newman в Kubernetes](assets/evidence/newman-kubernetes.txt). Создание, получение, изменение, повторное чтение, удаление, проверка 404 и отклонение неверного ввода подтверждены.
+- В этом окружении использовались локальные ARM64-образы приложения, PostgreSQL и официальных контейнеров ingress-nginx. Из-за ограничения доступа к реестру образы контроллера и admission job импортированы из локального кэша с теми же версиями, в Helm-вызове использованы их локальные теги. Скачивание образов из удалённого реестра внутри Pod отдельно не проверялось.
+- Исходный проект Food Platform повторно проверен после Kubernetes-прогона. Его состояние совпало с исходным снимком. Учебный кластер оставлен доступным для демонстрации.
 
 Повторить Docker smoke можно без Kubernetes. Сначала соберите образ и установите Newman во временную директорию:
 
@@ -159,4 +186,4 @@ NEWMAN_DIR=/tmp/homework04-newman ./docker-smoke.sh
 
 ## 6. Неприкосновенность проекта
 
-Исходный репозиторий использован для чтения. Сравнение HEAD, Git status (включая имена неотслеживаемых файлов) и контрольных сумм отслеживаемых изменений до и после в [отчёте о целостности](assets/evidence/source-integrity.txt). Все созданные учебные файлы находятся вне корня Food Platform. Существующие контейнеры, базы, образы и Kubernetes-ресурсы не менялись.
+Исходный репозиторий использован для чтения. Сравнение HEAD, Git status (включая имена неотслеживаемых файлов) и контрольных сумм отслеживаемых изменений до и после в [отчёте о целостности](assets/evidence/source-integrity.txt). Все созданные учебные файлы находятся вне корня Food Platform. Существующие контейнеры, базы, образы и Kubernetes-ресурсы Food Platform не менялись.
