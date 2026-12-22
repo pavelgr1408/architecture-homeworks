@@ -1,0 +1,58 @@
+127.0.0.1:5432 - accepting connections
+2026/12/22 11:24:17 migration completed
+2026/12/22 11:24:18 migration completed
+newman
+
+Homework 04 – Users CRUD
+
+→ Create user
+  POST http://arch.homework/users [201 Created, 344B, 176ms]
+  ✓  HTTP 201
+  ✓  UUID and name
+
+→ Read user
+  GET http://arch.homework/users/52406bc8-e839-462b-899b-bb89f7771697 [200 OK, 284B, 14ms]
+  ✓  HTTP 200
+  ✓  Saved fields
+
+→ Update user
+  PUT http://arch.homework/users/52406bc8-e839-462b-899b-bb89f7771697 [200 OK, 283B, 8ms]
+  ✓  HTTP 200
+  ✓  Updated name
+
+→ Read updated user
+  GET http://arch.homework/users/52406bc8-e839-462b-899b-bb89f7771697 [200 OK, 283B, 17ms]
+  ✓  HTTP 200
+  ✓  Update persisted
+
+→ Delete user
+  DELETE http://arch.homework/users/52406bc8-e839-462b-899b-bb89f7771697 [204 No Content, 110B, 11ms]
+  ✓  HTTP 204
+
+→ Read deleted user
+  GET http://arch.homework/users/52406bc8-e839-462b-899b-bb89f7771697 [404 Not Found, 188B, 7ms]
+  ✓  HTTP 404
+
+→ Reject invalid input
+  POST http://arch.homework/users [400 Bad Request, 199B, 4ms]
+  ✓  HTTP 400
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                 7 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                 7 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                11 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 530ms                                      │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 577B (approx)                             │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 33ms [min: 4ms, max: 176ms, s.d.: 58ms] │
+└────────────────────────────────────────────────────────────────┘

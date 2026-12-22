@@ -1,0 +1,73 @@
+---
+# Source: homework-postgresql/templates/database.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: homework04-db
+spec:
+  selector:
+    app: homework04-db
+  ports:
+    - port: 5432
+      targetPort: postgres
+
+---
+# Source: homework-postgresql/templates/database.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: homework04-db
+spec:
+  serviceName: homework04-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: homework04-db
+  template:
+    metadata:
+      labels:
+        app: homework04-db
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: "postgres:17-alpine"
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: users-db
+                  key: PGDATABASE
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: users-db
+                  key: PGUSER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: users-db
+                  key: PGPASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: [sh, -c, 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi
