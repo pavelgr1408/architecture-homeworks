@@ -1290,7 +1290,6 @@
     }
 
     views {
-        theme default
         systemLandscape {
             include *
         }
