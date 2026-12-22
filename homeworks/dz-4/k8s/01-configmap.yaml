@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: users-config
+  namespace: homework04
+data:
+  HTTP_PORT: '8080'
+  PGHOST: homework04-db
+  PGPORT: '5432'
+  PGSSLMODE: disable

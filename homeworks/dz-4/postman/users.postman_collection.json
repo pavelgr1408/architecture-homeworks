@@ -1,0 +1,189 @@
+{
+  "info": {
+    "name": "Homework 04 \u2013 Users CRUD",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://arch.homework"
+    },
+    {
+      "key": "id",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Create user",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/users",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Homework User\", \"email\": \"{{$guid}}@example.test\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const user = pm.response.json();",
+              "pm.test(\"UUID and name\", () => { pm.expect(user.id).to.match(/^[0-9a-f-]{36}$/); pm.expect(user.name).to.eql(\"Homework User\"); });",
+              "pm.collectionVariables.set(\"id\", user.id);",
+              "pm.collectionVariables.set(\"email\", user.email);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read user",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/users/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Saved fields\", () => { const u = pm.response.json(); pm.expect(u.id).to.eql(pm.collectionVariables.get(\"id\")); pm.expect(u.email).to.eql(pm.collectionVariables.get(\"email\")); pm.expect(u.name).to.eql(\"Homework User\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update user",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/users/{{id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Updated User\", \"email\": \"{{email}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Updated name\", () => pm.expect(pm.response.json().name).to.eql(\"Updated User\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read updated user",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/users/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Update persisted\", () => pm.expect(pm.response.json().name).to.eql(\"Updated User\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete user",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{base_url}}/users/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read deleted user",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/users/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject invalid input",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/users",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"\", \"email\": \"invalid\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

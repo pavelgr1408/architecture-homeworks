@@ -1,0 +1,9 @@
+k8s/00-namespace.yaml: Namespace/homework04
+k8s/01-configmap.yaml: ConfigMap/users-config
+k8s/02-migration.yaml: Job/users-migrate
+k8s/03-app.yaml: Deployment/users
+k8s/03-app.yaml: Service/users
+k8s/03-app.yaml: Ingress/users
+evidence/database-rendered.yaml: Service/homework04-db
+evidence/database-rendered.yaml: StatefulSet/homework04-db
+YAML parsing and key resource references: OK

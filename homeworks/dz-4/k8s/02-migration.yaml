@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: users-migrate
+  namespace: homework04
+spec:
+  backoffLimit: 4
+  activeDeadlineSeconds: 180
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: migrate
+          image: homework04-users:local
+          imagePullPolicy: Never
+          args: [--migrate-only]
+          envFrom:
+            - configMapRef: {name: users-config}
+            - secretRef: {name: users-db}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}

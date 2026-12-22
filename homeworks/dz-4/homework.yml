@@ -1,0 +1,7 @@
+title: "ДЗ-4. Инфраструктурные паттерны"
+order: 40
+description: "RESTful CRUD пользователей на Go и PostgreSQL, ConfigMap, Secret, Job миграции, Ingress и проверка Newman."
+plantuml: false
+structurizr: false
+openapi: false
+asyncapi: false
