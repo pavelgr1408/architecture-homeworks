@@ -49,8 +49,8 @@ configmap/users-config       4      42s
 NAME       TYPE
 users-db   Opaque
 NAME              	NAMESPACE    	REVISION	UPDATED                             	STATUS  	CHART                    	APP VERSION
-homework04-db     	homework04   	1       	2026-12-22 14:39:59.091695 +0300 MSK	deployed	homework-postgresql-0.1.0	17         
-homework04-ingress	ingress-nginx	1       	2026-12-22 14:38:34.627184 +0300 MSK	deployed	ingress-nginx-4.15.1     	1.15.1     
+homework04-db     	homework04   	1       	2026-12-22 14:39:59.091695 +0300 MSK	deployed	homework-postgresql-0.1.0	17
+homework04-ingress	ingress-nginx	1       	2026-12-22 14:38:34.627184 +0300 MSK	deployed	ingress-nginx-4.15.1     	1.15.1
 
 Final readiness and routing
 NAME                    READY   UP-TO-DATE   AVAILABLE   AGE
